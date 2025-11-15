@@ -24,12 +24,12 @@
     <button id="btn_delete">삭제하기 (Delete)</button>
 
     <script>
-        const MOCKAPI = "https://69185d5e21a96359486fcf5b.mockapi.io/:endpoint";
+        const MOCKAPI = "https://69185d5e21a96359486fcf5b.mockapi.io/players";
         // json-server --watch my_data.json --port 3000
         $(function(){
             function loadList(){
                 const xhr = new XMLHttpRequest();
-                xhr.open("GET",MOCKAPI);
+                xhr.open("GET", MOCKAPI);
                 xhr.setRequestHeader("content-type","application/json");
                 xhr.send();
                 xhr.onload = () => {
@@ -67,7 +67,7 @@
                     return;
                 }
                 const xhr = new XMLHttpRequest();
-                xhr.open("DELETE",MOCKAPI +$("#input_id").val());
+                xhr.open("DELETE",MOCKAPI+ "/" +$("#input_id").val());
                 xhr.setRequestHeader("content-type","application/json");
                 xhr.send();
                 xhr.onload = () => {
@@ -96,7 +96,7 @@
                     return;
                 }
                 const xhr = new XMLHttpRequest();
-                xhr.open("PUT",MOCKAPI + $("#input_id").val());
+                xhr.open("PUT",MOCKAPI+ "/" + $("#input_id").val());
                 xhr.setRequestHeader("content-type","application/json");
                 let data = { 
                     name: $("#input_name").val(), 
