@@ -4,152 +4,275 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>22100162 Assignment#4-2: Ajax App & Start React</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <script src="https://code.jquery.com/jquery-3.7.1.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 </head>
-<body>
+<body class="p-4">
     
-    <h2>유명 축구 선수 목록</h2>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="m-0">유명 스포츠 선수 목록</h2>
+        <div>
+            <button id="btn_list" class="btn btn-outline-secondary me-2">불러오기 (Read)</button>
+            <button id="btn_add" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addModal">
+                입력하기 (Create)
+            </button>
+        </div>
+    </div>
+
     <div id="div_list"></div>
-    
 
-    id : <input type="text" id="input_id"><br>
-    name : <input type="text" id="input_name"><br>
-    height : <input type="number" id="input_height"><br>
-    weight : <input type="number" id="input_weight"><br>
-    number : <input type="number" id="input_number"><br><br>
-    
-    <button id="btn_list">목록 보기 (Read)</button>
-    <button id="btn_add">입력하기 (Create)</button>
-    <button id="btn_update">수정하기 (Update)</button>
-    <button id="btn_delete">삭제하기 (Delete)</button>
+    <!-- ADD MODAL -->
+    <div class="modal fade" id="addModal" tabindex="-1">
+      <div class="modal-dialog">
+        <div class="modal-content">
 
-    <script>
-        const MOCKAPI = "https://69185d5e21a96359486fcf5b.mockapi.io/players";
-        // json-server --watch my_data.json --port 3000
-        $(function(){
-            function loadList(){
-                const xhr = new XMLHttpRequest();
-                xhr.open("GET", MOCKAPI);
-                xhr.setRequestHeader("content-type","application/json");
-                xhr.send();
-                xhr.onload = () => {
-                    if (xhr.status === 200) {
-                        let res = JSON.parse(xhr.response);
-                        $("#div_list").html("");    // 기존 목록 지우기
-                        res.forEach(function (each) {
-                            $("#div_list").append(
-                                `<div>
-                                    [${each.id}] ${each.name} / ${each.height}cm / ${each.weight}kg / No.${each.number}
-                                </div>`
-                            );
-                        });
-                    } else {
-                        console.log(xhr.status, xhr.statusText);
-                    }
+          <div class="modal-header">
+            <h5 class="modal-title">선수 추가</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+
+          <div class="modal-body">
+            <input id="add_name" class="form-control mb-2" placeholder="Name">
+            <input id="add_height" type="number" class="form-control mb-2" placeholder="Height (cm)">
+            <input id="add_weight" type="number" class="form-control mb-2" placeholder="Weight (kg)">
+            <input id="add_number" type="number" class="form-control mb-2" placeholder="Number">
+          </div>
+
+          <div class="modal-footer">
+            <button class="btn btn-secondary" data-bs-dismiss="modal">닫기</button>
+            <button class="btn btn-primary" id="add_save_btn">추가하기</button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- EDIT MODAL -->
+    <div class="modal fade" id="editModal" tabindex="-1">
+      <div class="modal-dialog">
+        <div class="modal-content">
+
+          <div class="modal-header">
+            <h5 class="modal-title">선수 수정</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+
+          <div class="modal-body">
+            <input id="edit_id" class="form-control mb-2" placeholder="ID" readonly>
+            <input id="edit_name" class="form-control mb-2" placeholder="Name">
+            <input id="edit_height" type="number" class="form-control mb-2" placeholder="Height (cm)">
+            <input id="edit_weight" type="number" class="form-control mb-2" placeholder="Weight (kg)">
+            <input id="edit_number" type="number" class="form-control mb-2" placeholder="Number">
+          </div>
+
+          <div class="modal-footer">
+            <button class="btn btn-secondary" data-bs-dismiss="modal">닫기</button>
+            <button class="btn btn-warning" id="edit_save_btn">수정하기</button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+<script>
+    const MOCKAPI = "https://69185d5e21a96359486fcf5b.mockapi.io/players";
+
+    $(function(){
+
+        function isSuccess(status) {
+            return status >= 200 && status < 300;
+        }
+
+        // 리스트 불러오기
+        function loadList(){
+            const xhr = new XMLHttpRequest();
+            xhr.open("GET", MOCKAPI);
+            xhr.setRequestHeader("content-type","application/json");
+            xhr.send();
+            xhr.onload = () => {
+                if (xhr.status === 200) {
+                    let res = JSON.parse(xhr.response);
+                    $("#div_list").html("");
+
+                    res.forEach(function (each) {
+                        $("#div_list").append(
+                            `<div class="d-flex justify-content-between align-items-center border rounded p-2 mb-2">
+                                <div>
+                                    <strong>[${each.id}]</strong> ${each.name} 
+                                    / ${each.height}cm 
+                                    / ${each.weight}kg 
+                                    / No.${each.number}
+                                </div>
+                                <div>
+                                    <button 
+                                        class="btn btn-sm btn-outline-warning me-1 btn-edit"
+                                        data-id="${each.id}"
+                                        data-name="${each.name}"
+                                        data-height="${each.height}"
+                                        data-weight="${each.weight}"
+                                        data-number="${each.number}"
+                                    >
+                                        수정
+                                    </button>
+                                    <button 
+                                        class="btn btn-sm btn-outline-danger btn-delete"
+                                        data-id="${each.id}"
+                                    >
+                                        삭제
+                                    </button>
+                                </div>
+                            </div>`
+                        );
+                    });
+                } else {
+                    console.log(xhr.status, xhr.statusText);
                 }
             }
-            function clearInputs() {
-                $("#input_id").val("");
-                $("#input_name").val("");
-                $("#input_height").val("");
-                $("#input_weight").val("");
-                $("#input_number").val("");
-            }
+        }
 
+        // ADD 모달 입력값 초기화
+        function clearAddModal() {
+            $("#add_name").val("");
+            $("#add_height").val("");
+            $("#add_weight").val("");
+            $("#add_number").val("");
+        }
 
-            loadList();
+        // EDIT 모달 입력값 초기화
+        function clearEditModal() {
+            $("#edit_id").val("");
+            $("#edit_name").val("");
+            $("#edit_height").val("");
+            $("#edit_weight").val("");
+            $("#edit_number").val("");
+        }
 
-            $("#btn_list").click(function(){    loadList(); });
+        // 초기 로드
+        loadList();
 
-            $("#btn_delete").click(function(){
-                 if (!$("#input_id").val()) {
-                    alert("삭제할 id를 입력하세요.");
-                    return;
-                }
-                const xhr = new XMLHttpRequest();
-                xhr.open("DELETE",MOCKAPI+ "/" +$("#input_id").val());
-                xhr.setRequestHeader("content-type","application/json");
-                xhr.send();
-                xhr.onload = () => {
-                    if (xhr.status === 200) {
-                        let res = JSON.parse(xhr.response);
-                    } else {
-                        console.log(xhr.status, xhr.statusText);
-                    }
-                }
-                loadList();
-                clearInputs()
-            });
-
-            $("#btn_update").click(function(){
-                if (!$("#input_id").val()) {
-                    alert("수정할 id를 입력하세요.");
-                    return;
-                }
-                if (
-                    !$("#input_name").val() ||
-                    !$("#input_height").val() ||
-                    !$("#input_weight").val() ||
-                    !$("#input_number").val()
-                ) {
-                    alert("선수의 이름, 키, 몸무게, 등번호를 빠짐없이 입력하세요.");
-                    return;
-                }
-                const xhr = new XMLHttpRequest();
-                xhr.open("PUT",MOCKAPI+ "/" + $("#input_id").val());
-                xhr.setRequestHeader("content-type","application/json");
-                let data = { 
-                    name: $("#input_name").val(), 
-                    height: Number($("#input_height").val()),
-                    weight: Number($("#input_weight").val()),
-                    number: Number($("#input_number").val())
-                };
-                xhr.send(JSON.stringify(data));
-                xhr.onload = () => {
-                    if (xhr.status === 200) {
-                        let res = JSON.parse(xhr.response);
-                        loadList();
-                    } else {
-                        console.log(xhr.status, xhr.statusText);
-                    }
-                }
-                loadList();
-                clearInputs()
-            });
-
-            let new_id = 10
-
-            $("#btn_add").click(function(){
-                if (
-                    !$("#input_name").val() ||
-                    !$("#input_height").val() ||
-                    !$("#input_weight").val() ||
-                    !$("#input_number").val()
-                ) {
-                    alert("선수의 이름, 키, 몸무게, 등번호를 빠짐없이 입력하세요.");
-                    return;
-                }
-                const xhr = new XMLHttpRequest();
-                xhr.open("POST",MOCKAPI);
-                xhr.setRequestHeader("content-type","application/json");
-                let data = { 
-                    name: String($("#input_name").val()), 
-                    height: Number($("#input_height").val()),
-                    weight: Number($("#input_weight").val()),
-                    number: Number($("#input_number").val())
-                };
-                xhr.send(JSON.stringify(data));
-                xhr.onload = () => {
-                    if (xhr.status === 200) {
-                        let res = JSON.parse(xhr.response);
-                    } else {
-                        console.log(xhr.status, xhr.statusText);
-                    }
-                }
-                loadList();
-                clearInputs()
-            });
+        // 상단 버튼: 불러오기
+        $("#btn_list").click(function(){    
+            loadList(); 
         });
-    </script>
+
+        // 상단 버튼: 입력하기는 data-bs-toggle로 모달만 열림 (JS X)
+
+        // ADD 모달: 추가하기 버튼
+        $("#add_save_btn").click(function(){
+            const name = $("#add_name").val();
+            const height = $("#add_height").val();
+            const weight = $("#add_weight").val();
+            const number = $("#add_number").val();
+
+            if (!name || !height || !weight || !number) {
+                alert("선수의 이름, 키, 몸무게, 등번호를 빠짐없이 입력하세요.");
+                return;
+            }
+
+            const xhr = new XMLHttpRequest();
+            xhr.open("POST", MOCKAPI);
+            xhr.setRequestHeader("content-type","application/json");
+            let data = { 
+                name: String(name), 
+                height: Number(height),
+                weight: Number(weight),
+                number: Number(number)
+            };
+            xhr.send(JSON.stringify(data));
+            xhr.onload = () => {
+                if (isSuccess(xhr.status)) {
+                    loadList();
+                    clearAddModal();
+                    // 모달 닫기
+                    const addModal = bootstrap.Modal.getInstance(document.getElementById('addModal'));
+                    addModal.hide();
+                    alert("등록되었습니다.");
+                } else {
+                    console.log(xhr.status, xhr.statusText);
+                }
+            }
+        });
+
+        // 리스트 내부: 수정 버튼(이벤트 위임)
+        $("#div_list").on("click", ".btn-edit", function(){
+            const id = $(this).data("id");
+            const name = $(this).data("name");
+            const height = $(this).data("height");
+            const weight = $(this).data("weight");
+            const number = $(this).data("number");
+
+            $("#edit_id").val(id);
+            $("#edit_name").val(name);
+            $("#edit_height").val(height);
+            $("#edit_weight").val(weight);
+            $("#edit_number").val(number);
+
+            const editModal = new bootstrap.Modal(document.getElementById('editModal'));
+            editModal.show();
+        });
+
+        // EDIT 모달: 수정하기 버튼
+        $("#edit_save_btn").click(function(){
+            const id = $("#edit_id").val();
+            const name = $("#edit_name").val();
+            const height = $("#edit_height").val();
+            const weight = $("#edit_weight").val();
+            const number = $("#edit_number").val();
+
+            if (!id) {
+                alert("수정할 ID가 없습니다.");
+                return;
+            }
+            if (!name || !height || !weight || !number) {
+                alert("선수의 이름, 키, 몸무게, 등번호를 빠짐없이 입력하세요.");
+                return;
+            }
+
+            const xhr = new XMLHttpRequest();
+            xhr.open("PUT", MOCKAPI + "/" + id);
+            xhr.setRequestHeader("content-type","application/json");
+            let data = { 
+                name: String(name), 
+                height: Number(height),
+                weight: Number(weight),
+                number: Number(number)
+            };
+            xhr.send(JSON.stringify(data));
+            xhr.onload = () => {
+                if (isSuccess(xhr.status)) {
+                    loadList();
+                    clearEditModal();
+                    const editModal = bootstrap.Modal.getInstance(document.getElementById('editModal'));
+                    editModal.hide();
+                    alert("수정되었습니다.");
+                } else {
+                    console.log(xhr.status, xhr.statusText);
+                }
+            }
+        });
+
+        // 리스트 내부: 삭제 버튼(이벤트 위임)
+        $("#div_list").on("click", ".btn-delete", function(){
+            const id = $(this).data("id");
+            if (!confirm(id + "번 선수를 정말 삭제하시겠습니까?")) return;
+
+            const xhr = new XMLHttpRequest();
+            xhr.open("DELETE", MOCKAPI + "/" + id);
+            xhr.setRequestHeader("content-type","application/json");
+            xhr.send();
+            xhr.onload = () => {
+                if (isSuccess(xhr.status)) {
+                    loadList();
+                    alert("삭제되었습니다.");
+                } else {
+                    console.log(xhr.status, xhr.statusText);
+                }
+            }
+        });
+
+    });
+</script>
+
 </body>
 </html>
